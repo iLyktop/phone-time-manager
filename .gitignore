@@ -1,0 +1,23 @@
+# Local SQLite database & runtime data
+/data/
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+
+# Android / Gradle build outputs & secrets
+android-app/.gradle/
+android-app/.idea/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+android-app/keystore/
+*.jks
+*.keystore
+*.apk
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
