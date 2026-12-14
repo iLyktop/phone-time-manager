@@ -12,7 +12,7 @@
 [![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages%20%2B%20D1-F38020?style=flat-square&logo=cloudflare&logoColor=white)](#方案二cloudflare-pages--d1-部署)
 [![Live Demo](https://img.shields.io/badge/在线演示-www.ilyk.top/shouji-2563EB?style=flat-square)](https://www.ilyk.top/shouji)
 
-[在线演示](https://www.ilyk.top/shouji) · [下载 Android APK](https://github.com/iLyktop/phone-time-manager/releases/latest) · [快速部署](#-自部署教程) · [从 D1 迁移](#-从-cloudflare-d1-一键迁移)
+[在线使用](https://www.ilyk.top/shouji) · [下载 Android APK](https://github.com/iLyktop/phone-time-manager/releases/latest) · [快速部署](#-自部署教程) · [从 D1 迁移](#-从-cloudflare-d1-一键迁移)
 
 </div>
 
