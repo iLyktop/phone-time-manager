@@ -2,6 +2,7 @@ package top.ilyk.phone.management.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,7 +31,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +49,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -66,11 +71,19 @@ fun ModifyTimeSheet(
     onSubmit: (operation: String, durationMinutes: Int, note: String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
     var operation by remember { mutableStateOf(initialOperation) }
-    var hoursText by remember { mutableStateOf("0") }
-    var minsText by remember { mutableStateOf("30") }
+    var hoursText by remember { mutableStateOf("") }
+    var minsText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        focusManager.clearFocus(force = true)
+        keyboardController?.hide()
+    }
 
     val hours = hoursText.toIntOrNull()?.coerceAtLeast(0) ?: 0
     val mins = minsText.toIntOrNull()?.coerceAtLeast(0) ?: 0
@@ -231,7 +244,11 @@ fun ModifyTimeSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = if (insufficient) "剩余时长不足" else "操作后预计剩余",
+                        text = when {
+                            insufficient -> "剩余时长不足"
+                            totalMinutes == 0 -> "当前可用时长"
+                            else -> "操作后预计剩余"
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = if (insufficient) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -305,8 +322,14 @@ fun ModifyTimeSheet(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("提交中…", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 } else {
+                    val actionText = when {
+                        totalMinutes <= 0 && isAdd -> "确认增加"
+                        totalMinutes <= 0 -> "确认减少"
+                        isAdd -> "确认增加 ${formatDurationShort(totalMinutes)}"
+                        else -> "确认减少 ${formatDurationShort(totalMinutes)}"
+                    }
                     Text(
-                        text = if (isAdd) "确认增加 ${formatDurationShort(totalMinutes)}" else "确认减少 ${formatDurationShort(totalMinutes)}",
+                        text = actionText,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                     )
@@ -359,7 +382,7 @@ private fun DurationStepperCard(
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -367,37 +390,83 @@ private fun DurationStepperCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
+            Spacer(modifier = Modifier.height(8.dp))
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surface,
             ) {
-                IconButton(
-                    onClick = { onStep(if (label == "分钟") -5 else -1) },
-                    modifier = Modifier.size(34.dp),
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
                 ) {
-                    Icon(Icons.Rounded.Remove, contentDescription = "减少")
+                    if (valueText.isEmpty()) {
+                        Text(
+                            text = "0",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontSize = 22.sp,
+                                textAlign = TextAlign.Center,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+                        )
+                    }
+                    BasicTextField(
+                        value = valueText,
+                        onValueChange = onValueChange,
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = 22.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                OutlinedTextField(
-                    value = valueText,
-                    onValueChange = onValueChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp),
                     shape = RoundedCornerShape(10.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedBorderColor = Color.Transparent,
-                    ),
-                )
-                IconButton(
-                    onClick = { onStep(if (label == "分钟") 5 else 1) },
-                    modifier = Modifier.size(34.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    onClick = { onStep(if (label == "分钟") -5 else -1) },
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "增加")
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Remove,
+                            contentDescription = "减少",
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    onClick = { onStep(if (label == "分钟") 5 else 1) },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "增加",
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
         }
