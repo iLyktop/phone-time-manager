@@ -170,8 +170,14 @@ fun HomeScreen(
                     todayAdd = state.profile.todayAdd,
                     todaySub = state.profile.todaySub,
                     totalLogs = state.profile.totalLogs,
-                    onAddClick = { modifyOp = "add" },
-                    onSubClick = { modifyOp = "sub" },
+                    onAddClick = {
+                        focusManager.clearFocus(force = true)
+                        modifyOp = "add"
+                    },
+                    onSubClick = {
+                        focusManager.clearFocus(force = true)
+                        modifyOp = "sub"
+                    },
                 )
             }
 

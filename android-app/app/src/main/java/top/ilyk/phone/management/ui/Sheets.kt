@@ -1,9 +1,11 @@
 package top.ilyk.phone.management.ui
 
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,16 +51,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogWindowProvider
 import top.ilyk.phone.management.BuildConfig
 import top.ilyk.phone.management.data.TimeLog
 
@@ -71,19 +77,14 @@ fun ModifyTimeSheet(
     onSubmit: (operation: String, durationMinutes: Int, note: String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val sinkFocusRequester = remember { FocusRequester() }
 
     var operation by remember { mutableStateOf(initialOperation) }
     var hoursText by remember { mutableStateOf("") }
     var minsText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        focusManager.clearFocus(force = true)
-        keyboardController?.hide()
-    }
 
     val hours = hoursText.toIntOrNull()?.coerceAtLeast(0) ?: 0
     val mins = minsText.toIntOrNull()?.coerceAtLeast(0) ?: 0
@@ -106,6 +107,21 @@ fun ModifyTimeSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
     ) {
+        val view = LocalView.current
+        DisposableEffect(view) {
+            val window = (view.parent as? DialogWindowProvider)?.window
+            window?.setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or
+                    WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            )
+            onDispose {}
+        }
+
+        LaunchedEffect(Unit) {
+            runCatching { sinkFocusRequester.requestFocus() }
+            keyboardController?.hide()
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -115,6 +131,12 @@ fun ModifyTimeSheet(
                 .padding(horizontal = 22.dp)
                 .padding(bottom = 24.dp),
         ) {
+            Box(
+                modifier = Modifier
+                    .size(1.dp)
+                    .focusRequester(sinkFocusRequester)
+                    .focusable()
+            )
             Text(
                 text = "操作使用时间",
                 style = MaterialTheme.typography.titleLarge,
