@@ -601,6 +601,7 @@ private fun BalanceHeroCard(
                         .weight(1f)
                         .height(48.dp),
                     shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.White,
                         contentColor = Color(0xFF1D4ED8),
@@ -609,7 +610,13 @@ private fun BalanceHeroCard(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(19.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("增加时长", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(
+                        text = "增加",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
 
                 OutlinedButton(
@@ -618,6 +625,7 @@ private fun BalanceHeroCard(
                         .weight(1f)
                         .height(48.dp),
                     shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = Color.White.copy(alpha = 0.16f),
@@ -626,7 +634,13 @@ private fun BalanceHeroCard(
                 ) {
                     Icon(Icons.Rounded.Remove, contentDescription = null, modifier = Modifier.size(19.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("减少时长", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(
+                        text = "减少",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }
