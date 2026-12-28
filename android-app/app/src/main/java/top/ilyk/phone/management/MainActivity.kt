@@ -33,7 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import top.ilyk.phone.management.ui.AppScreen
 import top.ilyk.phone.management.ui.AppViewModel
 import top.ilyk.phone.management.ui.AuthScreen
-import top.ilyk.phone.management.ui.HomeScreen
+import top.ilyk.phone.management.ui.MainShellScreen
 import top.ilyk.phone.management.ui.PhoneManagerTheme
 
 class MainActivity : ComponentActivity() {
@@ -67,7 +67,7 @@ private fun PhoneManagerApp(vm: AppViewModel = viewModel()) {
                 Snackbar(
                     snackbarData = data,
                     shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 78.dp),
                 )
             }
         },
@@ -107,7 +107,7 @@ private fun PhoneManagerApp(vm: AppViewModel = viewModel()) {
                 }
 
                 AppScreen.Home -> {
-                    HomeScreen(
+                    MainShellScreen(
                         state = state,
                         onRefresh = vm::refreshAll,
                         onSearch = vm::searchLogs,
