@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -87,12 +88,13 @@ fun MainShellScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                    .padding(vertical = 12.dp),
             ) {
                 FrostedBottomNavBar(
                     tabs = tabs,
                     selectedIndex = pagerState.currentPage,
                     pageProgress = if (isScrubbingBar) null else pageProgress,
+                    modifier = Modifier.width(180.dp),
                     onSelectIndex = { targetIdx ->
                         focusManager.clearFocus(force = true)
                         scope.launch {
@@ -126,7 +128,7 @@ fun MainShellScreen(
                     inactiveColor = if (dark) Color(0xFF94A3B8) else Color(0xFF475569),
                     blurRadiusDp = 18.dp,
                     tintAlpha = if (dark) 0.64f else 0.62f,
-                    pillHeightDp = 62f,
+                    pillHeightDp = 58f,
                     backdropColor = bgColor,
                     isDark = dark,
                 )

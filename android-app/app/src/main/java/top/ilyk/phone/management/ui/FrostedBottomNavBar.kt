@@ -103,7 +103,7 @@ fun FrostedBottomNavBar(
     val slotFrac = (1f - innerPadFrac * 2f) / tabs.size.toFloat()
 
     var pillWidthPx by remember { mutableFloatStateOf(0f) }
-    val pillWidthDp = if (pillWidthPx > 0f) pillWidthPx / density.density else 320f
+    val pillWidthDp = if (pillWidthPx > 0f) pillWidthPx / density.density else 188f
 
     var isExpanded by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
@@ -182,7 +182,6 @@ fun FrostedBottomNavBar(
 
     Box(
         modifier = modifier
-            .fillMaxWidth()
             .height(pillHeightDp.dp)
             .shadow(
                 elevation = if (isDark) 14.dp else 12.dp,
