@@ -8,22 +8,15 @@
     <path android:pathData="M0,0h108v108h-108z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:startX="0"
+                android:startX="54"
                 android:startY="0"
-                android:endX="108"
+                android:endX="54"
                 android:endY="108"
                 android:type="linear">
-                <item android:offset="0" android:color="#FF1D4ED8" />
-                <item android:offset="0.55" android:color="#FF3B82F6" />
-                <item android:offset="1" android:color="#FF6366F1" />
+                <item android:offset="0" android:color="#FF62C3F8" />
+                <item android:offset="0.5" android:color="#FF91DEE4" />
+                <item android:offset="1" android:color="#FFC9F5D1" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- Subtle glowing ambient orb -->
-    <path
-        android:fillColor="#22FFFFFF"
-        android:pathData="M86,18m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" />
-    <path
-        android:fillColor="#16FFFFFF"
-        android:pathData="M18,92m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
 </vector>
