@@ -556,7 +556,9 @@ function handleProfile(array &$ctx): array {
     $statStmt = $db->prepare(
         "SELECT COUNT(*) AS total_logs, " .
         "COALESCE(SUM(CASE WHEN operation = 'add' AND created_at >= ? THEN duration ELSE 0 END), 0) AS today_add, " .
-        "COALESCE(SUM(CASE WHEN operation = 'sub' AND created_at >= ? THEN duration ELSE 0 END), 0) AS today_sub " .
+        "COALESCE(SUM(CASE WHEN operation = 'sub' AND created_at >= ? THEN duration ELSE 0 END), 0) AS today_sub, " .
+        "COALESCE(SUM(CASE WHEN operation = 'add' THEN duration ELSE 0 END), 0) AS total_add, " .
+        "COALESCE(SUM(CASE WHEN operation = 'sub' THEN duration ELSE 0 END), 0) AS total_sub " .
         "FROM logs WHERE user_id = ?"
     );
     $statStmt->execute([$todayStart, $todayStart, $auth['userId']]);
@@ -568,6 +570,8 @@ function handleProfile(array &$ctx): array {
         'total_logs'      => (int)($stat['total_logs'] ?? 0),
         'today_add'       => (int)($stat['today_add'] ?? 0),
         'today_sub'       => (int)($stat['today_sub'] ?? 0),
+        'total_add'       => (int)($stat['total_add'] ?? 0),
+        'total_sub'       => (int)($stat['total_sub'] ?? 0),
     ];
 }
 
@@ -1566,9 +1570,16 @@ function renderUserHtml(): string {
     .btn-link { background: none; border: none; color: #007bff; cursor: pointer; font-size: 13px; padding: 2px 0; white-space: nowrap; }
     .container { max-width: 800px; margin: 20px auto; padding: 0 15px; }
     .card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 20px; }
-    .time-display { text-align: center; padding: 30px 0; }
+    .time-display { text-align: center; padding: 30px 0 20px; }
     .time-display .time { font-size: 48px; color: #007bff; font-weight: bold; }
     .time-display span { font-size: 16px; color: #666; margin-left: 5px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 480px; margin: 18px auto 0; }
+    .stat-item { background: #f8f9fa; border: 1px solid #eef1f5; border-radius: 10px; padding: 10px 12px; text-align: center; }
+    .stat-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+    .stat-value { font-size: 15px; font-weight: 600; color: #333; }
+    .stat-value.add { color: #28a745; }
+    .stat-value.sub { color: #dc3545; }
+    @media (min-width: 560px) { .stats-grid { grid-template-columns: repeat(4, 1fr); max-width: 640px; } }
     .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 200; }
     .modal.active { display: flex; }
     .modal-content { background: #fff; padding: 20px; border-radius: 12px; width: 90%; max-width: 400px; max-height: 90vh; overflow-y: auto; }
@@ -1631,6 +1642,24 @@ function renderUserHtml(): string {
         <div class="time-display">
           <span class="time" id="hours">0</span><span>小时</span>
           <span class="time" id="minutes" style="margin-left:15px;">0</span><span>分钟</span>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <div class="stat-label">累计赚取</div>
+              <div class="stat-value add" id="statTotalAdd">0分</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">累计花费</div>
+              <div class="stat-value sub" id="statTotalSub">0分</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">今日增加</div>
+              <div class="stat-value add" id="statTodayAdd">0分</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">今日消耗</div>
+              <div class="stat-value sub" id="statTodaySub">0分</div>
+            </div>
+          </div>
           <div style="margin-top:20px;">
             <button class="btn btn-primary" onclick="openModal()">操作时间</button>
           </div>
@@ -1805,18 +1834,44 @@ function renderUserHtml(): string {
       ['timeModal', 'noteModal', 'settingsModal'].forEach(function (id) { closeModal(id); });
     }
 
+    function todayStartMs() {
+      var d = new Date();
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    }
+
+    function updateStats(profile) {
+      var totalAdd = Number(profile.total_add) || 0;
+      var totalSub = Number(profile.total_sub) || 0;
+      var todayAdd = Number(profile.today_add) || 0;
+      var todaySub = Number(profile.today_sub) || 0;
+      $('statTotalAdd').textContent = totalAdd > 0 ? '+' + fmtDuration(totalAdd) : '0分';
+      $('statTotalSub').textContent = totalSub > 0 ? '-' + fmtDuration(totalSub) : '0分';
+      $('statTodayAdd').textContent = todayAdd > 0 ? '+' + fmtDuration(todayAdd) : '0分';
+      $('statTodaySub').textContent = todaySub > 0 ? '-' + fmtDuration(todaySub) : '0分';
+    }
+
     function showApp(profile) {
       $('authView').style.display = 'none';
       $('appView').style.display = 'block';
       $('headerUser').textContent = profile.username;
       updateBalance(profile.balance_minutes);
+      updateStats(profile);
       resetLogs();
+    }
+
+    async function refreshProfile() {
+      try {
+        var data = await api('/api/profile?today_start=' + todayStartMs());
+        updateBalance(data.balance_minutes);
+        updateStats(data);
+      } catch (e) {}
     }
 
     // 检查登录状态
     async function init() {
       try {
-        var data = await api('/api/profile');
+        var data = await api('/api/profile?today_start=' + todayStartMs());
         showApp(data);
       } catch (e) {
         $('appView').style.display = 'none';
@@ -1894,6 +1949,7 @@ function renderUserHtml(): string {
         $('modalHours').value = '0';
         $('modalMins').value = '0';
         resetLogs();
+        refreshProfile();
       } catch (e) {
         alert(e.message);
       } finally {

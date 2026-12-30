@@ -6,6 +6,8 @@ data class UserProfile(
     val totalLogs: Int = 0,
     val todayAdd: Int = 0,
     val todaySub: Int = 0,
+    val totalAdd: Int = 0,
+    val totalSub: Int = 0,
 )
 
 data class TimeLog(

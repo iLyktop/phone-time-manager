@@ -31,6 +31,12 @@ class SessionStore(context: Context) {
             prefs.edit().putString(KEY_LAST_USER, value.trim()).apply()
         }
 
+    var lastSyncAt: Long
+        get() = prefs.getLong(KEY_LAST_SYNC_AT, 0L)
+        set(value) {
+            prefs.edit().putLong(KEY_LAST_SYNC_AT, value).apply()
+        }
+
     fun saveProfileCache(profile: UserProfile) {
         val obj = JSONObject()
             .put("username", profile.username)
@@ -38,6 +44,8 @@ class SessionStore(context: Context) {
             .put("total_logs", profile.totalLogs)
             .put("today_add", profile.todayAdd)
             .put("today_sub", profile.todaySub)
+            .put("total_add", profile.totalAdd)
+            .put("total_sub", profile.totalSub)
         prefs.edit().putString(KEY_CACHE_PROFILE, obj.toString()).apply()
     }
 
@@ -51,6 +59,8 @@ class SessionStore(context: Context) {
                 totalLogs = obj.optInt("total_logs", 0),
                 todayAdd = obj.optInt("today_add", 0),
                 todaySub = obj.optInt("today_sub", 0),
+                totalAdd = obj.optInt("total_add", 0),
+                totalSub = obj.optInt("total_sub", 0),
             )
         }.getOrNull()
     }
@@ -100,6 +110,7 @@ class SessionStore(context: Context) {
             .remove(KEY_CACHE_PROFILE)
             .remove(KEY_CACHE_LOGS)
             .remove(KEY_CACHE_LOGS_TOTAL)
+            .remove(KEY_LAST_SYNC_AT)
             .apply()
     }
 
@@ -113,6 +124,7 @@ class SessionStore(context: Context) {
         private const val KEY_TOKEN = "auth_token"
         private const val KEY_SERVER_URL = "server_url"
         private const val KEY_LAST_USER = "last_username"
+        private const val KEY_LAST_SYNC_AT = "last_sync_at"
         private const val KEY_CACHE_PROFILE = "cache_profile_json"
         private const val KEY_CACHE_LOGS = "cache_logs_json"
         private const val KEY_CACHE_LOGS_TOTAL = "cache_logs_total"

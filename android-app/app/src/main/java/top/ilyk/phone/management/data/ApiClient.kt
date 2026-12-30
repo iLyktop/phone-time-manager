@@ -157,6 +157,8 @@ class ApiClient(private val store: SessionStore) {
             totalLogs = obj.optInt("total_logs", 0),
             todayAdd = obj.optInt("today_add", 0),
             todaySub = obj.optInt("today_sub", 0),
+            totalAdd = obj.optInt("total_add", 0),
+            totalSub = obj.optInt("total_sub", 0),
         )
     }
 

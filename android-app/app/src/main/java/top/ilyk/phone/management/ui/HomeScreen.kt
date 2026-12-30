@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +78,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import top.ilyk.phone.management.data.TimeLog
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,11 +158,54 @@ fun HomeScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
-                                Text(
-                                    text = "手机时间管理",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                when {
+                                    state.isSyncing -> {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            CircularProgressIndicator(
+                                                modifier = Modifier.size(10.dp),
+                                                strokeWidth = 1.5.dp,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                            Spacer(modifier = Modifier.width(5.dp))
+                                            Text(
+                                                text = "正在后台同步数据…",
+                                                fontSize = 11.sp,
+                                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    state.syncFailed -> {
+                                        Text(
+                                            text = "暂未连上服务器 · 点此重试",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFFD97706),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.clickable(onClick = onRefresh),
+                                        )
+                                    }
+                                    state.lastSyncAt > 0L -> {
+                                        val syncText = remember(state.lastSyncAt) {
+                                            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(state.lastSyncAt))
+                                        }
+                                        Text(
+                                            text = "已同步 · $syncText",
+                                            fontSize = 11.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    else -> {
+                                        Text(
+                                            text = "手机时间管理",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
                             }
                         }
 
@@ -174,6 +221,8 @@ fun HomeScreen(
             item(key = "hero") {
                 BalanceHeroCard(
                     balanceMinutes = state.profile.balanceMinutes,
+                    totalAdd = state.profile.totalAdd,
+                    totalSub = state.profile.totalSub,
                     todayAdd = state.profile.todayAdd,
                     todaySub = state.profile.todaySub,
                     totalLogs = state.profile.totalLogs,
@@ -453,6 +502,8 @@ private fun HeaderIconButton(
 @Composable
 private fun BalanceHeroCard(
     balanceMinutes: Int,
+    totalAdd: Int,
+    totalSub: Int,
     todayAdd: Int,
     todaySub: Int,
     totalLogs: Int,
@@ -548,44 +599,81 @@ private fun BalanceHeroCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Glass mini-stats strip
-            Row(
+            // Glass stats panel: cumulative totals + today's stats
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color.White.copy(alpha = 0.13f))
                     .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                HeroMiniStat(
-                    label = "今日增加",
-                    value = if (todayAdd > 0) "+${formatDurationCompact(todayAdd)}" else "0分",
-                    modifier = Modifier.weight(1f),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    HeroMiniStat(
+                        label = "累计赚取",
+                        value = if (totalAdd > 0) "+${formatDurationCompact(totalAdd)}" else "0分",
+                        valueColor = Color(0xFFBBF7D0),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(28.dp)
+                            .align(Alignment.CenterVertically)
+                            .background(Color.White.copy(alpha = 0.22f))
+                    )
+                    HeroMiniStat(
+                        label = "累计花费",
+                        value = if (totalSub > 0) "-${formatDurationCompact(totalSub)}" else "0分",
+                        valueColor = Color(0xFFFECDD3),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
                 Box(
                     modifier = Modifier
-                        .width(1.dp)
-                        .height(28.dp)
-                        .align(Alignment.CenterVertically)
-                        .background(Color.White.copy(alpha = 0.22f))
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                        .height(0.8.dp)
+                        .background(Color.White.copy(alpha = 0.16f))
                 )
-                HeroMiniStat(
-                    label = "今日消耗",
-                    value = if (todaySub > 0) "-${formatDurationCompact(todaySub)}" else "0分",
-                    modifier = Modifier.weight(1f),
-                )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(28.dp)
-                        .align(Alignment.CenterVertically)
-                        .background(Color.White.copy(alpha = 0.22f))
-                )
-                HeroMiniStat(
-                    label = "累计记录",
-                    value = "$totalLogs 条",
-                    modifier = Modifier.weight(1f),
-                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    HeroMiniStat(
+                        label = "今日增加",
+                        value = if (todayAdd > 0) "+${formatDurationCompact(todayAdd)}" else "0分",
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(26.dp)
+                            .align(Alignment.CenterVertically)
+                            .background(Color.White.copy(alpha = 0.22f))
+                    )
+                    HeroMiniStat(
+                        label = "今日消耗",
+                        value = if (todaySub > 0) "-${formatDurationCompact(todaySub)}" else "0分",
+                        modifier = Modifier.weight(1f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(26.dp)
+                            .align(Alignment.CenterVertically)
+                            .background(Color.White.copy(alpha = 0.22f))
+                    )
+                    HeroMiniStat(
+                        label = "累计记录",
+                        value = "$totalLogs 条",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -652,6 +740,7 @@ private fun HeroMiniStat(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    valueColor: Color = Color.White,
 ) {
     Column(
         modifier = modifier,
@@ -665,7 +754,7 @@ private fun HeroMiniStat(
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = value,
-            color = Color.White,
+            color = valueColor,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,

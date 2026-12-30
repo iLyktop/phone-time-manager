@@ -31,6 +31,7 @@ data class AppUiState(
     val isRefreshing: Boolean = false,
     val isSyncing: Boolean = false,
     val syncFailed: Boolean = false,
+    val lastSyncAt: Long = 0L,
     val isLoadingLogs: Boolean = false,
     val isLoadingMore: Boolean = false,
     val isAuthBusy: Boolean = false,
@@ -99,7 +100,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             logs = cachedLogsAtStart?.logs ?: emptyList(),
             totalLogs = cachedLogsAtStart?.total ?: 0,
             hasMore = (cachedLogsAtStart?.logs?.size ?: 0) < (cachedLogsAtStart?.total ?: 0),
-            isSyncing = hasTokenAtStart,
+            isSyncing = false,
+            lastSyncAt = if (hasTokenAtStart) store.lastSyncAt else 0L,
             serverUrl = store.serverUrl,
             lastUsername = store.lastUsername,
         )
@@ -110,7 +112,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         if (hasTokenAtStart) {
-            bootstrapSync()
+            syncInBackground(force = true)
         }
     }
 
@@ -131,6 +133,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     isRefreshing = false,
                     isSyncing = false,
                     syncFailed = false,
+                    lastSyncAt = 0L,
                     isLoadingLogs = false,
                     isLoadingMore = false,
                     isSubmitting = false,
@@ -156,26 +159,39 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun bootstrapSync() {
+    fun syncInBackground(force: Boolean = false) {
+        if (store.token == null || _state.value.screen != AppScreen.Home) return
+        val cur = _state.value
+        if (cur.isSyncing || cur.isRefreshing) return
+        val now = System.currentTimeMillis()
+        if (!force && !cur.syncFailed && cur.lastSyncAt > 0L && (now - cur.lastSyncAt) < 10_000L) {
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(isSyncing = true, syncFailed = false) }
             try {
+                val search = _state.value.searchQuery
                 val profile = api.fetchProfile()
-                val page = api.fetchLogs(page = 1, size = pageSize, search = "")
+                val page = api.fetchLogs(page = 1, size = pageSize, search = search)
+                val syncedAt = System.currentTimeMillis()
                 store.saveProfileCache(profile)
-                store.saveLogsCache(page.logs, page.total)
-                _state.update { cur ->
-                    // Avoid overwriting active search results if user already started searching
-                    if (cur.searchQuery.isNotEmpty()) {
-                        cur.copy(
+                if (search.isEmpty()) {
+                    store.saveLogsCache(page.logs, page.total)
+                }
+                store.lastSyncAt = syncedAt
+                _state.update { latest ->
+                    if (latest.searchQuery != search) {
+                        latest.copy(
                             isSyncing = false,
                             syncFailed = false,
+                            lastSyncAt = syncedAt,
                             profile = profile,
                         )
                     } else {
-                        cur.copy(
+                        latest.copy(
                             isSyncing = false,
                             syncFailed = false,
+                            lastSyncAt = syncedAt,
                             profile = profile,
                             logs = page.logs,
                             totalLogs = page.total,
@@ -192,6 +208,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                             screen = AppScreen.Auth,
                             isSyncing = false,
                             syncFailed = false,
+                            lastSyncAt = 0L,
                             snackbarMessage = e.message.ifBlank { "登录已过期，请重新登录" },
                         )
                     }
@@ -225,14 +242,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 if (isLogin) api.login(u, password) else api.register(u, password)
                 val profile = api.fetchProfile()
                 val page = api.fetchLogs(page = 1, size = pageSize, search = "")
+                val syncedAt = System.currentTimeMillis()
                 store.saveProfileCache(profile)
                 store.saveLogsCache(page.logs, page.total)
+                store.lastSyncAt = syncedAt
                 _state.update {
                     it.copy(
                         screen = AppScreen.Home,
                         isAuthBusy = false,
                         isSyncing = false,
                         syncFailed = false,
+                        lastSyncAt = syncedAt,
                         authError = null,
                         profile = profile,
                         logs = page.logs,
@@ -258,15 +278,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val profile = api.fetchProfile()
                 val page = api.fetchLogs(page = 1, size = pageSize, search = search)
+                val syncedAt = System.currentTimeMillis()
                 store.saveProfileCache(profile)
                 if (search.isEmpty()) {
                     store.saveLogsCache(page.logs, page.total)
                 }
+                store.lastSyncAt = syncedAt
                 _state.update {
                     it.copy(
                         isRefreshing = false,
                         isSyncing = false,
                         syncFailed = false,
+                        lastSyncAt = syncedAt,
                         profile = profile,
                         logs = page.logs,
                         totalLogs = page.total,
