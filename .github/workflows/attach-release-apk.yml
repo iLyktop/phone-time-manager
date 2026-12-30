@@ -1,0 +1,83 @@
+name: Attach Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach the APK to (e.g. v1.3.1)'
+        required: true
+        type: string
+      apk_url:
+        description: 'Source APK URL'
+        required: false
+        default: 'https://www.ilyk.top/shouji/app.apk'
+        type: string
+      expected_sha256:
+        description: 'Optional expected SHA-256 digest for verification'
+        required: false
+        default: ''
+        type: string
+      asset_name:
+        description: 'Asset filename on the GitHub Release'
+        required: false
+        default: 'app.apk'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  upload-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download, verify, and upload APK to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          APK_URL: ${{ inputs.apk_url }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+
+          case "$ASSET_NAME" in
+            */*|*..*|'')
+              echo "Invalid asset_name: $ASSET_NAME" >&2
+              exit 1
+              ;;
+          esac
+
+          FETCH_URL="$APK_URL"
+          if [[ "$FETCH_URL" != *\?* ]]; then
+            FETCH_URL="${FETCH_URL}?v=${TAG#v}"
+          fi
+
+          echo "Downloading $FETCH_URL -> $ASSET_NAME"
+          curl -fSL --retry 3 --retry-delay 2 -o "$ASSET_NAME" "$FETCH_URL"
+
+          SIZE=$(wc -c < "$ASSET_NAME")
+          if [ "$SIZE" -lt 102400 ]; then
+            echo "Downloaded file is unexpectedly small ($SIZE bytes)" >&2
+            exit 1
+          fi
+
+          if ! unzip -tq "$ASSET_NAME" >/dev/null 2>&1; then
+            echo "Downloaded file is not a valid ZIP/APK archive" >&2
+            exit 1
+          fi
+
+          ACTUAL_SHA256=$(sha256sum "$ASSET_NAME" | awk '{print $1}')
+          echo "Size: $SIZE bytes"
+          echo "SHA-256: $ACTUAL_SHA256"
+
+          if [ -n "$EXPECTED_SHA256" ]; then
+            EXPECTED_LOWER=$(printf '%s' "$EXPECTED_SHA256" | tr '[:upper:]' '[:lower:]')
+            if [ "$ACTUAL_SHA256" != "$EXPECTED_LOWER" ]; then
+              echo "SHA-256 mismatch! Expected $EXPECTED_LOWER, got $ACTUAL_SHA256" >&2
+              exit 1
+            fi
+            echo "SHA-256 verification passed."
+          fi
+
+          gh release upload "$TAG" "$ASSET_NAME" --repo "$GITHUB_REPOSITORY" --clobber
+          echo "Uploaded $ASSET_NAME to release $TAG."
